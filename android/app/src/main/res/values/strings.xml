@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FIFA 22 Custom Pad</string>
+    <string name="title_activity_main">FIFA 22 Custom Pad</string>
+    <string name="package_name">com.fifagamepad.app</string>
+    <string name="custom_url_scheme">com.fifagamepad.app</string>
+</resources>

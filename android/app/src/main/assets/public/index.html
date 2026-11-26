@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FIFA 22 Custom Pad</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 45%, #0a1924 0%, #060b10 100%);
+    color: #e6edf3; font-family: system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .pad {
+    position: absolute;
+    background: rgba(14, 23, 34, 0.72);
+    border: 1.5px solid rgba(35, 168, 194, 0.55);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 500; color: #dbe7f0;
+    transition: background 0.05s, border-color 0.05s;
+  }
+  .pad.active {
+    background: rgba(0, 212, 255, 0.28);
+    border-color: #00e5ff;
+    color: #ffffff;
+  }
+  .pill { border-radius: 999px; }
+  .rect { border-radius: 18px; }
+
+  #ip-btn {
+    position: absolute; top: 8px; left: 24px;
+    background: rgba(14, 23, 34, 0.85); border: 1px solid rgba(35, 168, 194, 0.55);
+    color: #9be7ff; font-size: 11px; padding: 4px 10px; border-radius: 12px; z-index: 30;
+  }
+  #status-dot {
+    position: absolute; top: 12px; left: 8px; width: 9px; height: 9px;
+    border-radius: 50%; background: #f85149; z-index: 30;
+  }
+  #status-dot.ok { background: #3fb950; }
+
+  #btn-lt    { top: 2%; left: 19%; width: 16%; height: 10.5%; }
+  #btn-guid  { top: 2%; left: 41%; width: 16%; height: 10.5%; }
+  #btn-back  { top: 20%; left: 31%; width: 14%; height: 9.5%; }
+  #btn-start { top: 20%; left: 47%; width: 14%; height: 9.5%; }
+  #btn-lb    { top: 13.5%; left: 1.2%; width: 27%; height: 30%; }
+
+  #btn-rt { top: 2%; right: 0; width: 24%; height: 27%; border-top-right-radius: 0; z-index: 5; }
+  #btn-rb { top: 8%; right: 20%; width: 15.5%; height: 9.5%; z-index: 10; background: rgba(12, 20, 30, 0.9); }
+
+  #btn-tri { top: 30.5%; right: 0; width: 34.5%; height: 22.5%; border-top-right-radius: 0; border-bottom-right-radius: 0; color: #ff4d6d; font-size: 18px; z-index: 5; }
+  #btn-squ { top: 52.5%; right: 18.5%; width: 21.5%; height: 24.5%; color: #f0f6fc; font-size: 16px; z-index: 6; }
+  #btn-cir { top: 54.5%; right: 0; width: 20.5%; height: 23.5%; border-top-right-radius: 0; border-bottom-right-radius: 0; color: #e6edf3; font-size: 16px; z-index: 7; background: rgba(14, 23, 34, 0.85); }
+  #btn-cro { bottom: 0; right: 0; width: 36%; height: 22%; border-bottom-left-radius: 0; border-bottom-right-radius: 0; color: #e6edf3; font-size: 16px; z-index: 8; }
+
+  .stick-zone {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(circle, rgba(16, 28, 40, 0.85) 35%, rgba(8, 15, 22, 0.95) 100%);
+    border: 1.8px solid #1bc5e0;
+    z-index: 15;
+  }
+  .stick-knob {
+    position: absolute; border-radius: 50%;
+    background: #00d8f6;
+    box-shadow: 0 0 16px rgba(0, 216, 246, 0.45);
+    pointer-events: none;
+  }
+  #lstick-zone { bottom: 9%; left: 8%; width: 35vh; height: 35vh; }
+  #lstick-knob { width: 42%; height: 42%; top: 29%; left: 29%; }
+  #rstick-zone { bottom: 9%; left: 42.5%; width: 26vh; height: 26vh; }
+  #rstick-knob { width: 42%; height: 42%; top: 29%; left: 29%; }
+</style>
+</head>
+<body>
+
+<div id="status-dot"></div>
+<button id="ip-btn" onclick="changeIp()">Set PC IP</button>
+
+<div class="pad pill" id="btn-lt" data-btn="L2">LT</div>
+<div class="pad pill" id="btn-guid" data-btn="GUIDE">Guid</div>
+<div class="pad pill" id="btn-back" data-btn="SHARE">Back</div>
+<div class="pad pill" id="btn-start" data-btn="OPTIONS">Start</div>
+<div class="pad rect" id="btn-lb" data-btn="L1">LB</div>
+<div class="pad pill" id="btn-rb" data-btn="R1">RB</div>
+<div class="pad rect" id="btn-rt" data-btn="R2">RT</div>
+<div class="pad rect" id="btn-tri" data-btn="TRIANGLE">&#9650;</div>
+<div class="pad rect" id="btn-squ" data-btn="SQUARE">&#9632;</div>
+<div class="pad rect" id="btn-cir" data-btn="CIRCLE">O</div>
+<div class="pad rect" id="btn-cro" data-btn="CROSS">X</div>
+
+<div class="stick-zone" id="lstick-zone"><div class="stick-knob" id="lstick-knob"></div></div>
+<div class="stick-zone" id="rstick-zone"><div class="stick-knob" id="rstick-knob"></div></div>
+
+<script>
+const statusDot = document.getElementById("status-dot");
+const ipBtn = document.getElementById("ip-btn");
+let hostIp = localStorage.getItem("pc_ip") || "";
+let ws;
+
+function updateIpLabel() {
+  ipBtn.textContent = hostIp ? `IP: ${hostIp}` : "Set PC IP";
+}
+
+function changeIp() {
+  const entered = prompt("Enter your laptop IP address (shown in server.py):", hostIp || "192.168.43.");
+  if (entered && entered.trim()) {
+    hostIp = entered.trim();
+    localStorage.setItem("pc_ip", hostIp);
+    updateIpLabel();
+    if (ws) ws.close();
+    connect();
+  }
+}
+
+function connect() {
+  updateIpLabel();
+  if (!hostIp) {
+    changeIp();
+    return;
+  }
+  ws = new WebSocket(`ws://${hostIp}:8765`);
+  ws.onopen = () => { statusDot.className = "ok"; };
+  ws.onclose = () => { statusDot.className = ""; setTimeout(connect, 1500); };
+}
+connect();
+
+function send(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+}
+
+document.querySelectorAll("[data-btn]").forEach(el => {
+  const name = el.dataset.btn;
+  const press = (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add("active"); send({ type: "btn", name, down: true }); };
+  const release = (e) => { e.preventDefault(); e.stopPropagation(); el.classList.remove("active"); send({ type: "btn", name, down: false }); };
+  el.addEventListener("touchstart", press, { passive: false });
+  el.addEventListener("touchend", release, { passive: false });
+  el.addEventListener("touchcancel", release, { passive: false });
+});
+
+function setupStick(zoneId, knobId, msgType) {
+  const zone = document.getElementById(zoneId);
+  const knob = document.getElementById(knobId);
+  let activeTouchId = null;
+
+  function update(touch) {
+    const rect = zone.getBoundingClientRect();
+    const maxR = (rect.width - knob.offsetWidth) / 2;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = touch.clientX - cx;
+    let dy = touch.clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    send({ type: msgType, x: +(dx / maxR).toFixed(3), y: +(dy / maxR).toFixed(3) });
+  }
+
+  zone.addEventListener("touchstart", e => {
+    e.preventDefault(); e.stopPropagation();
+    if (activeTouchId === null) {
+      activeTouchId = e.changedTouches[0].identifier;
+      update(e.changedTouches[0]);
+    }
+  }, { passive: false });
+
+  zone.addEventListener("touchmove", e => {
+    e.preventDefault(); e.stopPropagation();
+    for (const t of e.changedTouches) {
+      if (t.identifier === activeTouchId) update(t);
+    }
+  }, { passive: false });
+
+  function reset(e) {
+    for (const t of e.changedTouches) {
+      if (t.identifier === activeTouchId) {
+        activeTouchId = null;
+        knob.style.transform = "translate(0px, 0px)";
+        send({ type: msgType, x: 0, y: 0 });
+      }
+    }
+  }
+  zone.addEventListener("touchend", reset);
+  zone.addEventListener("touchcancel", reset);
+}
+
+setupStick("lstick-zone", "lstick-knob", "stick");
+setupStick("rstick-zone", "rstick-knob", "rstick");
+</script>
+</body>
+</html>

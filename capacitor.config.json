@@ -1,0 +1,9 @@
+{
+  "appId": "com.fifagamepad.app",
+  "appName": "FIFA 22 Custom Pad",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}
